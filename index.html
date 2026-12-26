@@ -29,6 +29,17 @@
         .coach-section { display: flex; flex-direction: column; gap: 16px; background: #1e1e1e; padding: 20px; border-radius: 12px; margin-bottom: 40px; border: 1px solid #444; }
         .coach-img { width: 100%; max-width: 220px; aspect-ratio: 9 / 16; object-fit: cover; object-position: center center; border-radius: 12px; margin: 0 auto; border: 2px solid #333; }
         .coach-info { flex: 1; text-align: left; }
+        .carousel { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; border: 2px solid #333; background: #111; touch-action: pan-y; }
+        .car-track { display: flex; height: 100%; transition: transform .5s ease; }
+        .car-track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+        .car-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: none; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; font-size: 28px; line-height: 44px; padding: 0; cursor: pointer; }
+        .car-btn.prev { left: 8px; } .car-btn.next { right: 8px; }
+        .car-btn:hover { background: rgba(0,0,0,.7); }
+        .car-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 4px; }
+        .car-dots button { width: 24px; height: 24px; border: none; background: none; padding: 0; cursor: pointer; position: relative; }
+        .car-dots button::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: rgba(255,255,255,.5); }
+        .car-dots button.on::after { background: #FFD700; }
+        @media (prefers-reduced-motion: reduce) { .car-track { transition: none; } }
         .coach-info h3 { color: #FFD700; text-align: left; margin-top: 0; font-size: 22px; border: none; padding: 0; margin-bottom: 10px; }
         .coach-years { display: block; color: #bbb; font-size: 14px; font-weight: 700; margin-top: 2px; }
         .coach-awards { list-style: none; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: 1fr; gap: 4px; color: #ddd; font-size: 14px; }
@@ -134,6 +145,7 @@
             .pricing-container { flex-direction: row; } 
             .price-card { flex: 1; } 
             .coach-section { flex-direction: row; align-items: center; } 
+            .carousel { flex: 0 0 52%; } 
             .coach-img { margin: 0; } 
         }
     </style>
@@ -153,10 +165,18 @@
 
     <h2>教練資訊 / COACH</h2>
     <div class="coach-section">
-        <picture>
-            <source media="(max-width: 599px)" srcset="coach_m.jpg">
-            <img src="個人近照1.jpg" alt="教練 王信傑" class="coach-img">
-        </picture>
+        <div class="carousel" id="coachCar" aria-roledescription="carousel" aria-label="教練照片">
+            <div class="car-track">
+                <img src="coach1.jpg" alt="王信傑跑酷跳躍">
+                <img src="coach2.jpg" alt="韓國 Way to the Top 跑酷賽頒獎" decoding="async">
+                <img src="coach3.jpg" alt="跑酷比賽頒獎" decoding="async">
+                <img src="coach4.jpg" alt="跑酷比賽頒獎台" decoding="async">
+                <img src="coach5.jpg" alt="跑酷世界錦標賽合照" decoding="async">
+            </div>
+            <button type="button" class="car-btn prev" aria-label="上一張">‹</button>
+            <button type="button" class="car-btn next" aria-label="下一張">›</button>
+            <div class="car-dots"><button type="button" aria-label="第 1 張"></button><button type="button" aria-label="第 2 張"></button><button type="button" aria-label="第 3 張"></button><button type="button" aria-label="第 4 張"></button><button type="button" aria-label="第 5 張"></button></div>
+        </div>
         <div class="coach-info">
             <h3>王信傑</h3>
             <ul class="coach-awards">
@@ -390,6 +410,24 @@
                     if (el.classList.contains('price-card')) el.style.transitionDelay = (el.getAttribute('data-plan') * 0.12) + 's';
                     io.observe(el);
                 });
+            })();
+            (function () {
+                var root = document.getElementById('coachCar'); if (!root) return;
+                var track = root.querySelector('.car-track'), n = track.children.length, i = 0, timer = null;
+                var dots = root.querySelectorAll('.car-dots button');
+                var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                function go(k) { i = (k + n) % n; track.style.transform = 'translateX(' + (-100 * i) + '%)'; dots.forEach(function (d, j) { d.classList.toggle('on', j === i); }); }
+                function play() { stop(); if (!still) timer = setInterval(function () { go(i + 1); }, 5000); }
+                function stop() { if (timer) { clearInterval(timer); timer = null; } }
+                root.querySelector('.prev').addEventListener('click', function () { go(i - 1); play(); });
+                root.querySelector('.next').addEventListener('click', function () { go(i + 1); play(); });
+                dots.forEach(function (d, j) { d.addEventListener('click', function () { go(j); play(); }); });
+                var x0 = null;
+                root.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; stop(); }, { passive: true });
+                root.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) go(dx < 0 ? i + 1 : i - 1); x0 = null; play(); });
+                root.addEventListener('mouseenter', stop); root.addEventListener('mouseleave', play);
+                document.addEventListener('visibilitychange', function () { document.hidden ? stop() : play(); });
+                go(0); play();
             })();
             (function () {
                 var modal = document.getElementById('planModal'), current = 0;
